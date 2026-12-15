@@ -26,9 +26,9 @@ function room(){
   }
   if(now<end&&finished.length<4)return
   const tie=ids.slice();for(let i=3;i>0;i--){const j=randomInt(i+1);[tie[i],tie[j]]=[tie[j],tie[i]]}
-  order=r===1?out.slice():ids.slice().sort((a,b)=>scores[b]-scores[a]||finished.indexOf(a)-finished.indexOf(b)||tie[a]-tie[b])
-  ;(r===1?order.slice().reverse():order).forEach((i,k)=>points[i]+=100-25*k)
-  phase='reveal';version++
+  order=r===1?out.slice().reverse():ids.slice().sort((a,b)=>scores[b]-scores[a]||finished.indexOf(a)-finished.indexOf(b)||tie[a]-tie[b])
+  order.forEach((i,k)=>points[i]+=100-25*k)
+  phase='choose';version++
  }
  return function act({key,cmd,v,ver},host=false,now=Date.now()){
   tick(now)
@@ -38,9 +38,14 @@ function room(){
    if(!/^[가-힣a-zA-Z0-9_]{1,8}$/.test(name)||players.some(p=>p.name===name))error='중복 없이 한글, 영문, 숫자, 밑줄로 1~8자 입력해 줘.'
    else if(typeof key==='string'&&key.length>=16)me=players.push({name,key})-1
   }
-  if(host&&cmd==='next'&&ver===version&&players.length===4){
+  if(phase==='choose'&&cmd==='pick'&&ver===version&&me===order[0]&&ids.includes(v)&&v!==me){
+   const valid=pool.filter(a=>a[me]===v)
+   gifts[r]=valid[randomInt(valid.length)]
+   opened=1;phase='reveal';version++
+  }
+  if(host&&phase!=='choose'&&cmd==='next'&&ver===version&&players.length===4){
    version++
-   if(phase==='lobby'){gifts=ids.map(()=>pool[randomInt(9)]);r=0;phase='ready'}
+   if(phase==='lobby'){gifts=ids.map(()=>ids.map(()=>null));r=0;phase='ready'}
    else if(phase==='ready')play(now)
    else if(phase==='reveal'){
     if(opened<4)opened++

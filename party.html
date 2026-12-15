@@ -44,7 +44,7 @@ function render(s){
  else html+=m<0?'참가자가 모두 모였어.':'입장 완료! TV를 봐 줘.'
  html+='<p>'+names.join('　✦　')+'</p>'
  }else if(p==='ready'){
- html=title+'<p>'+rules[r]+'</p>'+grid(i=>s.points[i]+'점')
+ html=title+'<p>'+rules[r]+'</p><p>🏆 1등은 원하는 사람의 선물을 선택해!</p>'+grid(i=>s.points[i]+'점')
  next='3초 뒤 시작'
  }else if(p==='play'){
  html=title
@@ -68,8 +68,16 @@ function render(s){
  html+=grid(i=>'<span style="font-size:'+Math.min(68,24+S[i]/2)+'px">⛄</span> '+S[i])
  if(m>=0)buttons='<button id="big" onpointerdown="send(\'input\')">❄️ 연타하기!</button>'
  }}
+ }else if(p==='choose'){
+ const winner=O[0]
+ html=title+'<h2>🏆 '+N[winner]+' 우승!</h2>'
+ if(m===winner){
+  html+='<p>누구의 선물을 받을래? 선택하면 바로 확정돼.</p>'
+  buttons=N.map((n,i)=>i===m?'':'<button onclick="send(\'pick\','+i+')">🎁 '+n+'의 선물</button>').join('')
+ }else html+='<p>'+N[winner]+' 님이 선물을 고르고 있어.</p>'
+ html+='<p>남은 선물은 본인 것을 제외하고 무작위로 배정돼.</p>'
  }else if(p==='reveal'){
- html=title+'<p>'+(r===1?'폭탄이 터진 순서 · 마지막은 생존자':'순위대로 선물 공개')+'</p>'+O.map((i,j)=>'<p>'+(j+1)+' · '+names[i]+' ← <b>'+(j<k?N[s.gifts[r][i]]+'의 선물':'🎁')+'</b></p>').join('')
+ html=title+'<p>'+'🏆 1등 직접 선택 · 2~4등 랜덤 추첨'+'</p>'+O.map((i,j)=>'<p>'+(j+1)+' · '+names[i]+' ← <b>'+(j<k?N[s.gifts[r][i]]+'의 선물':'🎁')+'</b></p>').join('')
  next=k<4?N[O[k]]+' 선물 열기':r===3?'종합 결과 보기':'다음 게임 →'
  }else{
  html='<h2>🏆 메리 크리스마스!</h2><p>'+O.slice().sort((a,b)=>s.points[b]-s.points[a]).map(i=>names[i]+' '+s.points[i]+'점').join(' · ')+'</p><table><tr><th>받는 사람</th><th>💚</th><th>💛</th><th>❤️</th><th>🩷</th></tr>'+N.map((n,i)=>'<tr><th>'+n+'</th>'+s.gifts.map(a=>'<td>'+N[a[i]]+'</td>').join('')+'</tr>').join('')+'</table>'

@@ -19,8 +19,15 @@ for(let j=0;j<100;j++){
   }
   if(r===2){call(0,'input',false);assert.equal(s.scores[0],-1);now+=6000;[1,2,3].forEach(i=>call(i,'input',true))}
   if(r===3){ids.forEach(i=>call(i,'input'));now+=11000;call(4)}
-  assert.equal(s.phase,'reveal');assert(s.gifts[r].every(x=>x===null))
-  ids.forEach(next);assert(pool.some(a=>String(a)===String(s.gifts[r])));next()
+  assert.equal(s.phase,'choose');assert(s.gifts[r].every(x=>x===null))
+  const winner=s.order[0],target=(winner+1+j%3)%4
+  if(r===1)assert.equal(winner,s.out.at(-1))
+  call(winner,'pick',winner);call(target,'pick',winner);next()
+  assert.equal(s.phase,'choose')
+  call(winner,'pick',target);call(winner,'pick',(target+1)%4)
+  assert.equal(s.phase,'reveal');assert.equal(s.gifts[r][winner],target)
+  assert.equal(s.gifts[r].filter(x=>x!==null).length,1)
+  ids.slice(1).forEach(next);assert(pool.some(a=>String(a)===String(s.gifts[r])));next()
  }
  assert.equal(s.phase,'final');assert.equal(s.points.reduce((a,b)=>a+b),1000)
 }
