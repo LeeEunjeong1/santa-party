@@ -1,0 +1,85 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who's My Santa?</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;text-align:center;background:radial-gradient(circle,#fff6 1px,transparent 2px) 0 0/79px 81px,radial-gradient(ellipse at bottom,#136054,#062b32);font:600 clamp(17px,2vw,27px) system-ui;color:#fff6da}
+main{width:min(94vw,940px);padding:20px 0}h1{font:italic bold clamp(36px,6vw,74px) Georgia;margin:5px 0 18px}small{color:#ffcf78;letter-spacing:3px;font: bold 13px monospace}
+section{background:#fff8e8;color:#124239;border-radius:25px;outline:1px dashed #bb9357;outline-offset:-9px;padding:clamp(20px,4vw,42px);box-shadow:0 9px #021f20;overflow-wrap:anywhere}
+button,input{font:inherit;touch-action:manipulation;border:0;background:#b93139;color:white;padding:16px;border-radius:14px;margin:8px 0;cursor:pointer;width:100%;box-shadow:0 4px #81252a;user-select:none}
+button:active{transform:translateY(3px);box-shadow:none}button:disabled{opacity:.48}input{user-select:text;background:white;color:#143e36;box-shadow:0 0 0 2px #bdad8a;text-align:center}
+h2,p{margin:8px 0 15px}p{font-size:.85em;line-height:1.55}img{width:min(32vh,270px);display:block;margin:auto}article{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:15px 0}aside{background:#f3e8cc;border-radius:14px;padding:14px}b{color:#b03137}#big{height:26vh;font-size:1.6em}.green{background:#15865d;box-shadow:0 4px #0a543b}
+table{width:100%;table-layout:fixed;font-size:.85em}td,th{padding:10px 0;border-bottom:1px solid #d3bd97}footer{font-size:15px;margin:20px}progress{accent-color:#29915a;width:56%}#notice{color:#ffcf78}summary{cursor:pointer}
+</style>
+<main><small>✦ CHRISTMAS PARTY ✦</small><h1>Who's My Santa?</h1>
+<section><div id="display">연결 중…</div><div id="control"></div></section><footer id="notice"></footer></main>
+<script>
+const $=id=>document.getElementById(id),D=$('display'),C=$('control')
+const key=localStorage.santaKey ||= Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
+const games=['💚 루돌프 타자 경주','💛 폭탄 떠넘기기','❤️ 산타의 반응속도','🩷 눈덩이 연타']
+const rules=['45초 안에 띄어쓰기까지 똑같이 입력해 줘.','폭탄이 오면 다른 사람을 눌러 넘겨! 두 명이 남기 전에는 바로 되돌려 줄 수 없어.','초록색으로 바뀌는 순간 눌러! 먼저 누르면 실격이야.','10초 동안 눈사람을 최대한 많이 눌러 줘!']
+let state,seq=0,applied=0,screen='',ip=0
+async function send(cmd='',v){
+ const n=++seq
+ try{
+ const resp=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,cmd,v,ver:state?.version}),signal:AbortSignal.timeout(3500)})
+ const s=await resp.json()
+ if(n<applied)return
+ applied=n;state=s;render(s)
+ }catch(e){$('notice').textContent='연결을 확인하는 중…'}
+}
+function render(s){
+ const {names:N,phase:p,r,host:H,me:m,scores:S,order:O,held,out,opened:k}=s
+ const names=N.map((n,i)=>n+(i===m?' · 나':''))
+ const grid=fn=>'<article>'+names.map((n,i)=>'<aside>'+n+'<br>'+fn(i)+'</aside>').join('')+'</article>'
+ let html='',buttons='',next='',mode=p+r
+ const title='<h2>'+games[r]+'</h2>'
+ if(s.error)$('notice').textContent=s.error
+ else if(m>=0||H)$('notice').textContent=H?'TV 진행 화면 · 4명 · 선물 16개':'🎄 '+N[m]+' 님의 리모컨'
+ if(p==='lobby'){
+ html='<h2>산타 대기실 · '+N.length+' / 4</h2>'
+ if(H){
+ html+=s.urls.length?'<p>같은 와이파이에서 QR코드를 찍어 줘!</p><img alt="참여 QR" src="/qr/'+ip+'"><p>'+s.urls[ip]+'</p>':'와이파이 연결 후 서버를 다시 시작해 줘.'
+ if(s.urls.length>1)buttons='<button onclick="ip=(ip+1)%state.urls.length;render(state)">다른 네트워크 주소</button>'
+ if(N.length===4)next='게임 소개 →'
+ }else if(m<0&&N.length<4)buttons='<form onsubmit="event.preventDefault();send(\'join\',$(\'nick\').value)"><input id="nick" required maxlength="8" placeholder="내 이름"><button>입장하기</button></form>'
+ else html+=m<0?'참가자가 모두 모였어.':'입장 완료! TV를 봐 줘.'
+ html+='<p>'+names.join('　✦　')+'</p>'
+ }else if(p==='ready'){
+ html=title+'<p>'+rules[r]+'</p>'+grid(i=>s.points[i]+'점')
+ next='3초 뒤 시작'
+ }else if(p==='play'){
+ html=title
+ if(s.countdown)html+='<h2>'+(r===1&&out.length?'💥 '+N[out.at(-1)]+' 탈락 · ':'')+s.countdown+'</h2>'
+ else{
+ if(s.seconds!=null)html+='<b>'+s.seconds+'초</b>'
+ if(r===0){
+ html+='<p>'+s.phrase+'</p>'+grid(i=>'🦌 <progress max="'+s.phrase.length+'" value="'+S[i]+'"></progress>'+(S[i]===s.phrase.length?' 🏁':''))
+ if(m>=0&&S[m]<s.phrase.length)buttons='<input id="typing" autocomplete="off" autocorrect="off" placeholder="여기에 입력" oninput="send(\'input\',this.value)">'
+ }else if(r===1){
+ html+=grid(i=>out.includes(i)?'💥 탈락':i===held?'💣 폭탄':'🎅')
+ if(m===held){
+ if(screen!=='bomb'+out.length)navigator.vibrate?.(150)
+ mode='bomb'+out.length
+ buttons=names.map((name,i)=>i!==m&&!out.includes(i)&&i!==s.prev?'<button onclick="send(\'input\','+i+')">'+name+'에게 넘기기</button>':'').join('')
+ }}
+ else if(r===2){
+ html+=grid(i=>S[i]<0?'부정 출발':S[i]?10001-S[i]+' ms':s.go?'🟢 지금!':'🔴 대기')
+ if(m>=0&&!S[m])buttons='<button id="big" class="'+(s.go?'green':'')+'" onpointerdown="send(\'input\',state.go)">'+(s.go?'지금 눌러!':'기다려…')+'</button>'
+ }else{
+ html+=grid(i=>'<span style="font-size:'+Math.min(68,24+S[i]/2)+'px">⛄</span> '+S[i])
+ if(m>=0)buttons='<button id="big" onpointerdown="send(\'input\')">❄️ 연타하기!</button>'
+ }}
+ }else if(p==='reveal'){
+ html=title+'<p>'+(r===1?'폭탄이 터진 순서 · 마지막은 생존자':'순위대로 선물 공개')+'</p>'+O.map((i,j)=>'<p>'+(j+1)+' · '+names[i]+' ← <b>'+(j<k?N[s.gifts[r][i]]+'의 선물':'🎁')+'</b></p>').join('')
+ next=k<4?N[O[k]]+' 선물 열기':r===3?'종합 결과 보기':'다음 게임 →'
+ }else{
+ html='<h2>🏆 메리 크리스마스!</h2><p>'+O.slice().sort((a,b)=>s.points[b]-s.points[a]).map(i=>names[i]+' '+s.points[i]+'점').join(' · ')+'</p><table><tr><th>받는 사람</th><th>💚</th><th>💛</th><th>❤️</th><th>🩷</th></tr>'+N.map((n,i)=>'<tr><th>'+n+'</th>'+s.gifts.map(a=>'<td>'+N[a[i]]+'</td>').join('')+'</tr>').join('')+'</table>'
+ }
+ if(H&&next)buttons+='<button onclick="this.disabled=true;send(\'next\')">'+next+'</button>'
+ if(D._html!==html){D.innerHTML=html;D._html=html}
+ if(C._html!==buttons){C.innerHTML=buttons;C._html=buttons}
+ else if(H&&next&&C.lastChild)C.lastChild.disabled=false
+ screen=mode
+}
+async function poll(){await send();setTimeout(poll,state?.phase==='play'?90:400)}
+poll()
+</script></html>

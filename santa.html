@@ -1,0 +1,110 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Who's My Santa?</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at bottom,#17635a,#062f32 80%);color:#fff5d9;font:16px system-ui;text-align:center;min-height:100svh;display:grid;place-items:center}body:before{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,#fff7 1px,transparent 2px) 0 0/93px 119px,radial-gradient(circle,#fff5 1px,transparent 2px) 22px 44px/143px 165px}main{width:min(94vw,550px);position:relative;padding:32px 0}small{letter-spacing:4px;color:#ffd281;font:bold 12px monospace}h1{font:italic bold clamp(36px,9vw,64px) Georgia;margin:10px 0 22px;letter-spacing:-2px}section{background:#fff8e7;color:#103f38;border-radius:24px;padding:26px 5%;box-shadow:0 9px #032726;outline:1px dashed #c49965;outline-offset:-9px}h2{font-size:22px;margin:6px}p,footer{font-size:14px;line-height:1.6;margin:10px 0 20px}footer{margin:24px 0 0;color:#cce3d7}button,input{font:inherit;font-weight:700;border-radius:12px;width:100%;min-width:0;text-align:center;padding:15px 4px}input{border:1px solid #ded6c2;color:inherit;background:white}button{cursor:pointer;border:none;background:#bf3434;color:white;box-shadow:0 4px #882425}button:hover{filter:brightness(1.08);transform:translateY(-2px)}button:disabled{cursor:default;transform:none;filter:none}article{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}article button{background:#f5ead2;color:#16493d;box-shadow:0 3px #dbcaa8;overflow-wrap:anywhere}svg{width:64px;display:block;margin:0 auto 9px;overflow:visible}header{display:flex;justify-content:center;gap:4%;margin-bottom:-8px;position:relative}header svg{margin:0;width:15%;transform:rotate(-7deg)}header svg:nth-child(even){transform:rotate(7deg)}b{display:block;animation:pop .38s;font-size:19px;margin:10px 0;color:#ad302b}@keyframes pop{from{transform:scale(.25) rotate(-12deg)}}table{width:100%;table-layout:fixed;border-collapse:collapse;margin:18px 0;font-size:14px}td,th{padding:12px 1px;border-bottom:1px solid #ddceae;overflow-wrap:anywhere}#next:disabled{background:#ded5c0;color:#635e52;box-shadow:none}
+#stage,#log{margin-bottom:16px;overflow-wrap:anywhere}#log div{padding:5px;border-bottom:1px dashed #d5bb92;font-size:14px}.lane{display:grid;grid-template-columns:24% 1fr 40px;align-items:center;gap:5px;font-size:14px;margin:10px 0}.track{border-radius:10px;background:#dcebd8;padding:5px 33px 5px 0;text-align:left}.track span{display:inline-block;position:relative;font-size:24px;transform:scaleX(-1);transition:left .08s linear}article>div{background:#f4e8cb;border-radius:14px;padding:24px 0;font-weight:bold}article>div.hot{background:#ffcc53;transform:scale(1.04)}.board{position:relative;height:210px;margin:16px 0}.board>*{position:absolute}.board i{height:100%;width:4px;background:#255947}.board u{height:4px;width:25%;background:#c69d53}.board span{font-size:26px;transform:translate(-45%,-50%)}.names{display:grid;grid-template-columns:repeat(4,1fr);font-size:14px}#next{overflow-wrap:anywhere}main{padding:18px 0}main:has(#stage) header{display:none}main:has(#stage) h1{font-size:32px;margin:5px 0 12px}
+</style>
+<main><small>✦ CHRISTMAS PARTY ✦</small><h1>Who's My Santa?</h1><header></header><section></section><footer>4명 · 4가지 색 · 선물 16개</footer></main>
+<script>
+const panel=document.querySelector('section'),colors=['#289565','#f6bc34','#dc4843','#ec8caa'],labels=['초록','노랑','빨강','핑크'],hearts=['💚','💛','❤️','🩷']
+function box(i){return '<svg viewBox="0 0 80 82" aria-hidden="true" fill="'+colors[i]+'"><path d="M40 27C-6 22 22 -15 40 27C58 -15 86 22 40 27" fill="none" stroke="#ffce76" stroke-width="7"/><rect x="8" y="30" width="64" height="49" rx="5"/><path fill="#0002" d="M8 36h64v10H8z"/><rect x="3" y="24" width="74" height="16" rx="4"/><path fill="#fff0ba" d="M33 24h14v55H33z"/></svg>'}
+document.querySelector('header').innerHTML=colors.map((_,i)=>box(i)).join('')
+let names=[],r,results
+const ids=[0,1,2,3],pool=[]
+function build(a){if(a.length===4)pool.push(a);else for(let i of ids)if(i!==a.length&&!a.includes(i))build([...a,i])}
+build([])
+function draw(){let n;do{n=crypto.getRandomValues(new Uint8Array(1))[0]}while(n>=252);return pool[n%9]}
+function home(){
+panel.innerHTML='<h2>오늘의 산타는 누구?</h2><p>네 명의 이름을 적고 미니게임을 시작해 봐!<br>🦌 경주 · 💣 폭탄 · 🪜 사다리 · 🎁 상자 뽑기</p><form><article>'+ids.map(i=>'<input required maxlength="8" placeholder="참가자 '+(i+1)+'" aria-label="참가자 '+(i+1)+'">').join('')+'</article><div role=alert></div><button>선물 교환 시작하기　→</button></form>'
+const inputs=[...panel.querySelectorAll('input')]
+inputs.forEach((x,i)=>x.value=names[i]||'')
+panel.querySelector('form').onsubmit=e=>{e.preventDefault();names=inputs.map(x=>x.value.trim());if(names.includes('')||new Set(names).size<4){panel.querySelector('div').textContent='네 명의 이름을 서로 다르게 입력해줘.';return}results=ids.map(draw);r=0;round()}}
+const games=['루돌프 경주','폭탄 돌리기','크리스마스 사다리','행운의 선물 상자']
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+function round(){
+panel.innerHTML='<small style="color:#955225">ROUND 0'+(r+1)+' / 04</small><h2>'+hearts[r]+' '+games[r]+'</h2><p aria-live="polite"></p><div id="stage"></div><div id="log" aria-live="polite"></div><button id="next"></button>'
+const stage=panel.querySelector('#stage'),msg=panel.querySelector('p'),btn=panel.querySelector('#next'),log=panel.querySelector('#log')
+function action(label,fn){btn.hidden=false;btn.disabled=false;btn.textContent=label;btn.onclick=()=>{btn.disabled=true;fn()}}
+function done(){action(r===3?'전체 결과 보기':hearts[r+1]+' '+games[r+1]+' →',()=>++r===4?finish():round())}
+function add(parent,tag,txt){const el=document.createElement(tag);el.textContent=txt;parent.append(el);return el}
+function reveal(i){add(log,'div',names[i]+' ← '+names[results[r][i]]+'의 '+labels[r]+' 선물')}
+if(r===0){
+msg.textContent='결승선을 통과한 순서대로 선물을 열어 봐!'
+const order=[],lanes=ids.map(i=>{
+const row=add(stage,'div','');row.className='lane'
+add(row,'strong',names[i]);const track=add(row,'div','');track.className='track'
+const deer=add(track,'span','🦌'),rank=add(row,'strong','🏁')
+return {deer,rank,x:0,v:0}})
+action('경주 시작!',async()=>{
+btn.hidden=true
+for(let t=0;order.length<4;t++){
+lanes.forEach(({deer,rank},i)=>{
+const lane=lanes[i];if(lane.x>=100)return
+if(t%5===0)lane.v=.25+Math.random()*3.6
+lane.x+=lane.v;deer.style.left=Math.min(100,lane.x)+'%'
+if(lane.x>=100)rank.textContent=order.push(i)+'등'
+});await wait(85)}
+let k=0
+function turn(){
+const i=order[k];msg.textContent=(k+1)+'등 '+names[i]+' 차례!'
+action('🎁 '+names[i]+' 선물 열기',()=>{reveal(i);if(++k<4)turn();else{msg.textContent='초록 선물 전달 완료!';done()}})}
+turn()})
+}else if(r===1){
+msg.textContent='폭탄이 터진 자리의 산타가 공개돼!'
+const grid=add(stage,'article',''),cards=ids.map(i=>add(grid,'div',names[i])),left=ids.slice()
+let audio
+function tick(end){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.connect(g);g.connect(audio.destination);o.frequency.value=end?105:720;g.gain.value=.06;g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+(end?.5:.07));o.start();o.stop(audio.currentTime+.55)}
+async function spin(){
+try{if(!audio)audio=new AudioContext()}catch{}
+btn.hidden=true
+let n=left.length===1?1:12+Math.floor(Math.random()*13),pos=Math.floor(Math.random()*left.length)
+for(let j=0;j<n;j++){
+const i=left[pos];cards[i].className='hot';cards[i].textContent='💣 '+names[i];tick(false)
+await wait(225-160*j/n)
+if(j===n-1){tick(true);cards[i].textContent='💥 '+names[i];left.splice(pos,1);reveal(i)}
+else{cards[i].className='';cards[i].textContent=names[i];pos=(pos+1)%left.length}}
+if(left.length)action(left.length===1?'마지막 선물 공개':'다시 돌리기',spin)
+else{msg.textContent='노랑 선물 전달 완료!';done()}}
+action('💣 폭탄 돌리기',spin)
+}else if(r===2){
+msg.textContent='위에서 출발한 산타가 아래의 누구에게 갈까?'
+const a=ids.slice(),steps=[]
+function swap(j){steps.push(j);[a[j],a[j+1]]=[a[j+1],a[j]]}
+for(let i=0;i<7;i++)swap(Math.floor(Math.random()*3))
+results[r].forEach((giver,i)=>{for(let j=a.indexOf(giver);j>i;j--)swap(j-1)})
+function line(){const row=add(stage,'div','');row.className='names';names.forEach(n=>add(row,'strong',n))}
+line()
+const board=add(stage,'div','');board.className='board'
+const x=i=>12.5+25*i,y=j=>100*(j+1)/(steps.length+1)
+ids.forEach(i=>{add(board,'i','').style.left=x(i)+'%'})
+steps.forEach((j,k)=>{add(board,'u','').style.cssText='left:'+x(j)+'%;top:'+y(k)+'%'})
+line()
+const santa=add(board,'span','🎅')
+let giver=0
+async function slide(){
+btn.hidden=true;let pos=giver
+async function move(top){santa.style.left=x(pos)+'%';santa.style.top=top+'%';await wait(155)}
+santa.style.transition='none';await move(0);santa.style.transition='all .14s linear'
+for(let k=0;k<steps.length;k++){
+const j=steps[k];await move(y(k))
+if(j===pos||j+1===pos){pos=2*j+1-pos;await move(y(k))}}
+await move(100);reveal(pos)
+if(++giver<4)action(names[giver]+' 출발!',slide);else done()}
+action(names[0]+' 출발!',slide)
+}else{
+btn.hidden=true
+const grid=add(stage,'article',''),picked=[]
+msg.textContent=names[0]+'님, 상자를 골라 줘!'
+ids.forEach(i=>{
+const card=add(grid,'button','');card.innerHTML=box(3);card.append((i+1)+'번')
+card.onclick=async()=>{
+card.disabled=true;card.innerHTML=box(3);card.append(names[picked.length]);picked.push(card)
+if(picked.length<4){msg.textContent=names[picked.length]+'님 차례야!';return}
+for(let j=3;j;j--){msg.textContent='동시에 공개할게… '+j;await wait(850)}
+msg.textContent='핑크 선물의 산타를 공개합니다!'
+picked.forEach((c,k)=>{c.textContent=names[k]+'의 산타';add(c,'b',names[results[r][k]])});done()
+}})
+}}
+function finish(){panel.innerHTML='<h2>🎄 메리 크리스마스!</h2><p>색깔별로 누구의 선물을 받았는지 확인해 봐.</p><table></table><button>처음으로</button>'
+let table=panel.querySelector('table');for(let row of [['받는 사람',...hearts],...ids.map(i=>[names[i],...results.map(a=>names[a[i]])])]){let tr=table.insertRow();row.forEach(x=>tr.insertCell().textContent=x)}panel.querySelector('button').onclick=home}
+home()
+</script></html>
